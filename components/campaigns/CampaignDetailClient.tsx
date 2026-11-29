@@ -13,6 +13,7 @@ import {
   Play
 } from 'lucide-react';
 import type { Campaign, CampaignPerformance, PlatformType } from '../../lib/types/database';
+import { SafeExternalLink } from '../shared/SafeExternalLink';
 import { StatusBadge } from '../shared/StatusBadge';
 import { ClipBDRepository } from '../../lib/db/repository';
 import { getActiveUser } from '../../lib/auth/session';
@@ -152,7 +153,7 @@ export function CampaignDetailClient({ campaign, performance }: { campaign: Camp
           <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border-2 border-zinc-950 dark:border-zinc-700 shadow-[2px_2px_0px_#09090b] dark:shadow-[2px_2px_0px_#000000]">
             <span className="text-[10px] text-zinc-600 dark:text-zinc-400 font-bold block uppercase">{t.campaigns.maxPerClip}</span>
             <span className="text-base font-black text-rose-800 dark:text-rose-400">
-              {campaign.maxPayoutPerClip > 0 ? `৳${campaign.maxPayoutPerClip.toLocaleString()}` : 'No Cap'}
+              {campaign.maxPayoutPerClip > 0 ? `৳${campaign.maxPayoutPerClip.toLocaleString()}` : t.campaigns.noPayoutCap}
             </span>
           </div>
           <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 shadow-[2px_2px_0px_#09090b] dark:shadow-[2px_2px_0px_#000000]">
@@ -215,7 +216,15 @@ export function CampaignDetailClient({ campaign, performance }: { campaign: Camp
               {campaign.rules.map((rule, idx) => (
                 <li key={idx} className="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
                   <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">✓</span>
-                  <span>{rule}</span>
+                  <span className="min-w-0">
+                    {rule.split(/(https:\/\/[^\s]+)/g).map((part, index) =>
+                      part.startsWith('https://') ? (
+                        <SafeExternalLink key={index} href={part} className="break-all font-bold text-rose-700 underline dark:text-rose-400">
+                          {part}
+                        </SafeExternalLink>
+                      ) : part
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>

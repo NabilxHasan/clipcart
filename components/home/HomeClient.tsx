@@ -550,7 +550,9 @@ export function HomeClient({ activeCampaigns }: { activeCampaigns: Campaign[] })
                     </div>
                     <div className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-950 dark:border-zinc-700">
                       <span className="text-[9px] text-zinc-500 dark:text-zinc-400 block font-['JetBrains_Mono'] font-bold truncate">MAX/CLIP</span>
-                      <span className="font-black text-zinc-800 dark:text-zinc-200 font-['JetBrains_Mono'] text-xs">৳{campaign.maxPayoutPerClip.toLocaleString()}</span>
+                      <span className="font-black text-zinc-800 dark:text-zinc-200 font-['JetBrains_Mono'] text-xs">
+                        {campaign.maxPayoutPerClip > 0 ? `৳${campaign.maxPayoutPerClip.toLocaleString()}` : t.campaigns.noPayoutCap}
+                      </span>
                     </div>
                   </div>
 

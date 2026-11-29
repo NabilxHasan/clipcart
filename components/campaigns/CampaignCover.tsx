@@ -23,7 +23,7 @@ export function CampaignCover({ imageUrl, className, priority = false }: {
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : undefined}
         referrerPolicy="no-referrer"
-        className="absolute inset-0 h-full w-full object-cover"
+        className={`absolute inset-0 h-full w-full ${useCustomImage ? 'object-contain' : 'object-cover'}`}
         ref={(image) => {
           // The image can finish loading before React attaches the error handler.
           if (useCustomImage && image?.complete && image.naturalWidth === 0) setFailedImageUrl(imageUrl);
