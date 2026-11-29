@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ClipBDRepository } from '../../../lib/db/repository';
 import { Campaign } from '../../../lib/types/database';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
+import { CampaignCover } from '../../../components/campaigns/CampaignCover';
 import { useLanguage } from '../../../lib/i18n/context';
 
 export default function DashboardCampaignsPage() {
@@ -45,8 +46,9 @@ export default function DashboardCampaignsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {campaigns.map(c => (
-            <div key={c.id} className="neo-box p-6 flex flex-col justify-between space-y-4 hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_#09090b] transition-all">
-              <div className="space-y-2.5">
+            <div key={c.id} className="neo-box p-6 flex flex-col justify-between space-y-4 overflow-hidden hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_#09090b] transition-all">
+              <div className="flex flex-col gap-2.5">
+                <CampaignCover imageUrl={c.coverImageUrl} className="-mx-6 -mt-6 aspect-video border-b-2 border-zinc-950 dark:border-zinc-700" />
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono font-bold uppercase text-zinc-600 dark:text-zinc-400">{c.clientName}</span>
                   <StatusBadge status={c.status} size="sm" />

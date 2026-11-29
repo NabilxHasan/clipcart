@@ -7,6 +7,7 @@ import { Campaign, PlatformType } from '../../lib/types/database';
 import { StatusBadge } from '../shared/StatusBadge';
 import { useLanguage } from '../../lib/i18n/context';
 import { ClipBDRepository } from '../../lib/db/repository';
+import { CampaignCover } from './CampaignCover';
 
 export function CampaignsClient({ initialCampaigns }: { initialCampaigns: Campaign[] }) {
   const { t } = useLanguage();
@@ -169,9 +170,10 @@ export function CampaignsClient({ initialCampaigns }: { initialCampaigns: Campai
           {filtered.map((campaign) => (
             <div
               key={campaign.id}
-              className="neo-box bg-white dark:bg-zinc-900 p-6 flex flex-col justify-between space-y-5 hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_#09090b] dark:hover:shadow-[6px_6px_0px_#000000] transition-all"
+              className="neo-box bg-white dark:bg-zinc-900 p-6 flex flex-col justify-between space-y-5 overflow-hidden hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_#09090b] dark:hover:shadow-[6px_6px_0px_#000000] transition-all"
             >
-              <div className="space-y-4">
+              <div className="flex flex-col gap-4">
+                <CampaignCover imageUrl={campaign.coverImageUrl} className="-mx-6 -mt-6 aspect-video border-b-2 border-zinc-950 dark:border-zinc-700" />
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-600 bg-rose-50 dark:bg-rose-950/60 dark:text-rose-400 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-800">
                     {campaign.category}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Flame, Plus, Check, ExternalLink, ShieldCheck, Banknote, Sparkles, X } from 'lucide-react';
 import { ClipBDRepository } from '../../../lib/db/repository';
@@ -12,6 +12,9 @@ export default function AdminCampaignsPage() {
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [activePaymentCampaign, setActivePaymentCampaign] = useState<Campaign | null>(null);
+  const [coverEdit, setCoverEdit] = useState<{ campaignId: string; title: string; imageUrl: string } | null>(null);
+  const coverEditInput = useRef<HTMLInputElement>(null);
+  const coverEditCampaignId = coverEdit?.campaignId;
 
   // New Campaign Form
   const [title, setTitle] = useState('');
@@ -25,6 +28,7 @@ export default function AdminCampaignsPage() {
   const [durationDays, setDurationDays] = useState<number>(30);
   const [sourceUrl, setSourceUrl] = useState('');
   const [exampleUrl, setExampleUrl] = useState('');
+  const [coverImageUrl, setCoverImageUrl] = useState('');
   const [platforms, setPlatforms] = useState<PlatformType[]>(['TIKTOK', 'INSTAGRAM', 'YOUTUBE', 'FACEBOOK']);
   const [rulesText, setRulesText] = useState('Must include animated captions\nVertical 9:16 format between 20-58 seconds\nTag @BrandName');
   const [restrictionsText, setRestrictionsText] = useState('No copyrighted audio that mutes playback\nNo altered robot voices');
@@ -49,6 +53,10 @@ export default function AdminCampaignsPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (coverEditCampaignId) coverEditInput.current?.focus();
+  }, [coverEditCampaignId]);
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,14 +87,36 @@ export default function AdminCampaignsPage() {
         restrictions,
         sourceUrl,
         exampleUrl: exampleUrl || undefined,
+        coverImageUrl: coverImageUrl.trim() || undefined,
         createdBy: actorId,
       }, actorId);
 
       setFeedback('Campaign draft created in PENDING_PAYMENT status. Verify client deposit to activate.');
       setShowCreateModal(false);
+      setCoverImageUrl('');
       await loadData();
     } catch (err: unknown) {
       setFeedback(err instanceof Error ? err.message : 'Failed to create campaign');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleSaveCover = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!coverEdit) return;
+    setProcessing(true);
+    setFeedback(null);
+
+    try {
+      const saved = await ClipBDRepository.updateCampaignCover(coverEdit.campaignId, coverEdit.imageUrl);
+      setCampaigns((list) => list.map((campaign) => campaign.id === saved.id
+        ? { ...campaign, coverImageUrl: saved.coverImageUrl }
+        : campaign));
+      setCoverEdit(null);
+      setFeedback('Campaign cover updated.');
+    } catch (err: unknown) {
+      setFeedback(err instanceof Error ? err.message : 'Failed to update campaign cover');
     } finally {
       setProcessing(false);
     }
@@ -155,6 +185,33 @@ export default function AdminCampaignsPage() {
         <div className="neo-box p-4 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-950 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200 text-xs font-bold font-mono">
           {feedback}
         </div>
+      )}
+
+      {coverEdit && (
+        <form id="campaign-cover-editor" onSubmit={handleSaveCover} className="neo-box p-6 space-y-4 text-xs">
+          <h2 className="text-sm font-['Unbounded'] font-bold text-zinc-950 dark:text-white">
+            Edit cover for {coverEdit.title}
+          </h2>
+          <div className="space-y-1.5">
+            <label htmlFor="edit-cover-image-url" className="text-zinc-700 dark:text-zinc-300 font-bold block">Cover image URL</label>
+            <input
+              id="edit-cover-image-url"
+              ref={coverEditInput}
+              type="url"
+              value={coverEdit.imageUrl}
+              onChange={(e) => setCoverEdit({ ...coverEdit, imageUrl: e.target.value })}
+              placeholder="https://example.com/cover.webp"
+              aria-describedby="edit-cover-image-hint"
+              disabled={processing}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-950 dark:text-white font-mono"
+            />
+            <p id="edit-cover-image-hint" className="text-zinc-500 dark:text-zinc-400">Use a public HTTPS image URL. Leave it blank to use the default cover.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" disabled={processing} className="neo-btn neo-btn-primary px-4 py-2 text-xs font-bold disabled:opacity-50">Save cover</button>
+            <button type="button" disabled={processing} onClick={() => setCoverEdit(null)} className="neo-btn px-4 py-2 text-xs font-bold disabled:opacity-50">Cancel</button>
+          </div>
+        </form>
       )}
 
       {/* Verify Payment Modal */}
@@ -359,6 +416,20 @@ export default function AdminCampaignsPage() {
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
+              <label htmlFor="new-cover-image-url" className="text-zinc-700 dark:text-zinc-300 font-bold block text-xs">Cover image URL (optional)</label>
+              <input
+                id="new-cover-image-url"
+                type="url"
+                value={coverImageUrl}
+                onChange={(e) => setCoverImageUrl(e.target.value)}
+                placeholder="https://example.com/cover.webp"
+                aria-describedby="new-cover-image-hint"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-950 dark:text-white font-mono"
+              />
+              <p id="new-cover-image-hint" className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium">Use a public HTTPS image URL.</p>
+            </div>
+
+            <div className="sm:col-span-2 space-y-1.5">
               <label className="text-zinc-700 dark:text-zinc-300 font-bold block text-xs">Google Drive Master Footage Link</label>
               <input
                 type="url"
@@ -520,6 +591,17 @@ export default function AdminCampaignsPage() {
                     <StatusBadge status={c.status} size="sm" />
                   </td>
                   <td className="py-3 px-4 text-right">
+                    <button
+                      type="button"
+                      disabled={processing}
+                      onClick={() => setCoverEdit({ campaignId: c.id, title: c.title, imageUrl: c.coverImageUrl ?? '' })}
+                      className="block ml-auto mb-2 text-zinc-600 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 font-mono text-[11px] font-bold underline whitespace-nowrap disabled:opacity-50"
+                      aria-label={`Edit cover for ${c.title}`}
+                      aria-expanded={coverEditCampaignId === c.id}
+                      aria-controls={coverEditCampaignId === c.id ? 'campaign-cover-editor' : undefined}
+                    >
+                      Edit cover
+                    </button>
                     {c.status === 'PENDING_PAYMENT' ? (
                       <button
                         type="button"

@@ -26,15 +26,12 @@ export default function ClipperSubmissionsPage() {
     }
 
     async function load() {
-      const data = await ClipBDRepository.getSubmissions({ 
-        clipperId: user!.id,
-        status: filterStatus 
-      });
+      const data = await ClipBDRepository.getSubmissions({ clipperId: user!.id });
       setSubmissions(data);
       setLoading(false);
     }
     load();
-  }, [filterStatus, router]);
+  }, [router]);
 
   const filterLabels: Record<string, string> = {
     ALL: t.dashboardSubmissions.filterAll,
@@ -43,6 +40,11 @@ export default function ClipperSubmissionsPage() {
     REJECTED: t.dashboardSubmissions.filterRejected,
     FLAGGED: t.dashboardSubmissions.filterFlagged,
   };
+
+  const locale = lang === 'bn' ? 'bn-BD' : 'en-US';
+  const visibleSubmissions = filterStatus === 'ALL'
+    ? submissions
+    : submissions.filter(submission => submission.status === filterStatus);
 
   return (
     <div className="space-y-6">
@@ -73,6 +75,8 @@ export default function ClipperSubmissionsPage() {
         {['ALL', 'PENDING_HUMAN_REVIEW', 'APPROVED', 'REJECTED', 'FLAGGED'].map(st => (
           <button
             key={st}
+            type="button"
+            aria-pressed={filterStatus === st}
             onClick={() => setFilterStatus(st)}
             className={`px-3.5 py-1.5 rounded-xl font-bold border-2 border-zinc-950 transition-all ${
               filterStatus === st
@@ -90,13 +94,13 @@ export default function ClipperSubmissionsPage() {
         <div className="neo-box p-12 text-center text-xs text-zinc-500 dark:text-zinc-400 font-mono font-bold">
           {t.dashboardSubmissions.loading}
         </div>
-      ) : submissions.length === 0 ? (
+      ) : visibleSubmissions.length === 0 ? (
         <div className="neo-box p-12 text-center text-xs text-zinc-500 dark:text-zinc-400 space-y-2 font-medium">
           <p>{t.dashboardSubmissions.noSubmissions}</p>
         </div>
       ) : (
         <div className="space-y-4">
-          {submissions.map(sub => (
+          {visibleSubmissions.map(sub => (
             <div
               key={sub.id}
               className="neo-box p-6 space-y-4 text-xs hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[5px_5px_0px_#09090b] transition-all"
@@ -115,6 +119,23 @@ export default function ClipperSubmissionsPage() {
                   <StatusBadge status={sub.status} size="sm" />
                 </div>
               </div>
+
+              <dl className="grid grid-cols-2 gap-3 font-mono">
+                <div className="space-y-1 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/60">
+                  <dt className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">{t.dashboard.thViews}</dt>
+                  <dd className="bn-amount text-base font-black text-zinc-950 dark:text-white">
+                    {sub.views?.toLocaleString(locale) ?? '—'}
+                  </dd>
+                </div>
+                <div className="space-y-1 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/60">
+                  <dt className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300">{t.dashboard.payoutEarned}</dt>
+                  <dd className="bn-amount text-base font-black text-emerald-700 dark:text-emerald-400">
+                    {sub.status === 'APPROVED' && sub.payout != null
+                      ? `৳${sub.payout.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                      : '—'}
+                  </dd>
+                </div>
+              </dl>
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2 font-mono">
@@ -162,18 +183,6 @@ export default function ClipperSubmissionsPage() {
                   </div>
                 )}
               </div>
-
-              {/* Financial Outcome Footer */}
-              {sub.status === 'APPROVED' && (
-                <div className="pt-3 border-t-2 border-zinc-950 dark:border-zinc-700 flex items-center justify-between font-mono">
-                  <span className="text-zinc-600 dark:text-zinc-400 font-medium">
-                    {t.dashboardSubmissions.verifiedReach} <strong className="text-zinc-950 dark:text-white font-bold bn-amount">{sub.views?.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')} {t.dashboardSubmissions.viewsText}</strong>
-                  </span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-black text-sm bn-amount">
-                    {t.dashboardSubmissions.approvedPayout} ৳{sub.payout?.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')}
-                  </span>
-                </div>
-              )}
             </div>
           ))}
         </div>

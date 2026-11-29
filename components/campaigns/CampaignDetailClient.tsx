@@ -12,11 +12,13 @@ import {
   FileVideo, 
   Play
 } from 'lucide-react';
-import { Campaign, PlatformType } from '../../lib/types/database';
+import type { Campaign, CampaignPerformance, PlatformType } from '../../lib/types/database';
 import { StatusBadge } from '../shared/StatusBadge';
 import { ClipBDRepository } from '../../lib/db/repository';
 import { getActiveUser } from '../../lib/auth/session';
 import { useLanguage } from '../../lib/i18n/context';
+import { CampaignCover } from './CampaignCover';
+import { CampaignPerformancePanel } from './CampaignPerformancePanel';
 
 const PLATFORM_LABELS: Record<PlatformType, string> = {
   TIKTOK: 'TikTok',
@@ -25,7 +27,7 @@ const PLATFORM_LABELS: Record<PlatformType, string> = {
   FACEBOOK: 'Facebook',
 };
 
-export function CampaignDetailClient({ campaign }: { campaign: Campaign }) {
+export function CampaignDetailClient({ campaign, performance }: { campaign: Campaign; performance: CampaignPerformance | null }) {
   const router = useRouter();
   const { t } = useLanguage();
 
@@ -109,6 +111,7 @@ export function CampaignDetailClient({ campaign }: { campaign: Campaign }) {
 
       {/* Campaign Header Brief */}
       <div className="neo-box-lg p-6 sm:p-8 space-y-6">
+        <CampaignCover imageUrl={campaign.coverImageUrl} priority className="aspect-[2/1] max-h-80 sm:aspect-[3/1] rounded-xl border-2 border-zinc-950 dark:border-zinc-700" />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-zinc-950 dark:border-zinc-700 pb-5">
           <div className="space-y-1.5">
             <span className="neo-sticker bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border-zinc-950 dark:border-zinc-700">
@@ -197,6 +200,8 @@ export function CampaignDetailClient({ campaign }: { campaign: Campaign }) {
           </a>
         </div>
       </div>
+
+      {performance && <CampaignPerformancePanel performance={performance} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Brief, Rules & Restrictions */}
@@ -355,6 +360,11 @@ export function CampaignDetailClient({ campaign }: { campaign: Campaign }) {
                     <p className="font-bold">{submissionFeedback.message}</p>
                     {submissionFeedback.details && (
                       <p className="font-mono text-[11px] text-zinc-600 dark:text-zinc-400">{submissionFeedback.details}</p>
+                    )}
+                    {submissionFeedback.success && (
+                      <Link href="/dashboard/submissions" className="inline-block font-bold underline underline-offset-2">
+                        {t.campaigns.viewMySubmissions}
+                      </Link>
                     )}
                   </div>
                 )}

@@ -77,6 +77,14 @@ const ACTIONS: Record<string, Handler> = {
   markWithdrawalPaid: { method: 'POST', access: 'admin', run: ({ body }) => ServerRepo.markWithdrawalPaid(body as never) },
   rejectWithdrawal: { method: 'POST', access: 'admin', run: ({ body }) => ServerRepo.rejectWithdrawal(body as never) },
   createCampaign: { method: 'POST', access: 'admin', run: ({ body }) => ServerRepo.createCampaign(body as never) },
+  updateCampaignCover: {
+    method: 'POST',
+    access: 'admin',
+    run: ({ body }) => {
+      if (typeof body.coverImageUrl !== 'string') throw new HttpError(400, 'Cover image URL must be a string.');
+      return ServerRepo.updateCampaignCover(String(body.campaignId ?? ''), body.coverImageUrl);
+    },
+  },
   campaignPaymentReceived: {
     method: 'POST',
     access: 'admin',

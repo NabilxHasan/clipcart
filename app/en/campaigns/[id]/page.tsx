@@ -65,6 +65,7 @@ export default async function EnglishCampaignDetailPage({
     notFound();
   }
 
+  const performance = await ServerRepo.getCampaignPerformance(campaign.id).catch(() => null);
   const slugOrId = campaign.slug || campaign.id;
 
   return (
@@ -76,7 +77,7 @@ export default async function EnglishCampaignDetailPage({
           { name: campaign.title, url: `/en/campaigns/${slugOrId}` },
         ])}
       />
-      <CampaignDetailClient campaign={campaign} />
+      <CampaignDetailClient campaign={campaign} performance={performance} />
     </>
   );
 }

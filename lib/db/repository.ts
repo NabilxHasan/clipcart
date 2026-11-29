@@ -58,6 +58,10 @@ export class ClipBDRepository {
     return call('createCampaign', { body: data });
   }
 
+  static updateCampaignCover(campaignId: string, coverImageUrl: string): Promise<Campaign> {
+    return call('updateCampaignCover', { body: { campaignId, coverImageUrl } });
+  }
+
   static markCampaignPaymentReceived(
     campaignId: string,
     amount: number,

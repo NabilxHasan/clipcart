@@ -6,6 +6,7 @@
 import { supabaseAdmin } from '../supabase/admin';
 import {
   Campaign,
+  CampaignPerformance,
   Submission,
   WithdrawalRequest,
   ClientRequest,
@@ -42,6 +43,16 @@ export function validateAndSanitizeUrl(rawUrl: string, fieldName = 'URL'): strin
   }
   if (parsed.username || parsed.password) throw new Error(`${fieldName} cannot contain embedded credentials.`);
   return parsed.toString();
+}
+
+function normalizeCampaignCoverUrl(imageUrl: unknown): string | null {
+  if (imageUrl === undefined) return null;
+  if (typeof imageUrl !== 'string') throw new Error('Cover image URL must be a string.');
+  if (!imageUrl.trim()) return null;
+
+  const url = validateAndSanitizeUrl(imageUrl, 'Cover image URL');
+  if (!url.startsWith('https://')) throw new Error('Cover image URL must use HTTPS.');
+  return url;
 }
 
 function sanitizeText(text?: string, maxLength = 1000): string | undefined {
@@ -86,6 +97,7 @@ function toCampaign(r: Row): Campaign {
     restrictions: r.restrictions ?? [],
     sourceUrl: r.source_url,
     exampleUrl: r.example_url ?? undefined,
+    coverImageUrl: r.cover_image_url ?? undefined,
     createdBy: r.created_by ?? undefined,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -249,6 +261,25 @@ const SUBMISSION_SELECT =
 
 export const ServerRepo = {
   // --- CAMPAIGNS ---
+  async getCampaignPerformance(campaignId: string): Promise<CampaignPerformance | null> {
+    if (!UUID_RE.test(campaignId)) return null;
+    const { data, error } = await supabaseAdmin
+      .rpc('campaign_performance', { p_campaign_id: campaignId })
+      .order('approval_date');
+    if (error || !data?.length) return null;
+
+    const history = data.map((row: Row) => ({
+      date: row.approval_date,
+      views: Number(row.views),
+      approvedClips: Number(row.approved_clips),
+    }));
+    return {
+      totalViews: Number(data[0].total_views),
+      approvedClips: Number(data[0].total_approved_clips),
+      history,
+    };
+  },
+
   async expireCampaigns(): Promise<void> {
     await supabaseAdmin
       .from('campaigns')
@@ -281,6 +312,7 @@ export const ServerRepo = {
   async createCampaign(data: Omit<Campaign, 'id' | 'createdAt' | 'updatedAt' | 'remainingBudget' | 'status'>): Promise<Campaign> {
     const sourceUrl = validateAndSanitizeUrl(data.sourceUrl, 'Source Footage Drive URL');
     const exampleUrl = data.exampleUrl ? validateAndSanitizeUrl(data.exampleUrl, 'Example URL') : null;
+    const coverImageUrl = normalizeCampaignCoverUrl(data.coverImageUrl);
     if (!(Number(data.totalBudget) >= 500)) throw new Error('Campaign budget must be at least ৳500.');
     const title = sanitizeText(data.title, 150) || 'Untitled Campaign';
     const slugBase = (data.slug || title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'campaign';
@@ -309,11 +341,27 @@ export const ServerRepo = {
           restrictions: (data.restrictions || []).map(r => sanitizeText(r, 500)).filter(Boolean),
           source_url: sourceUrl,
           example_url: exampleUrl,
+          ...(coverImageUrl ? { cover_image_url: coverImageUrl } : {}),
         })
         .select('*')
         .single()
     );
     await this.logAudit('CAMPAIGN_CREATED', 'CAMPAIGN', row.id, { title, budget: data.totalBudget });
+    return toCampaign(row);
+  },
+
+  async updateCampaignCover(campaignId: string, imageUrl: string): Promise<Campaign> {
+    if (!UUID_RE.test(campaignId)) throw new Error('Campaign not found');
+    const coverImageUrl = normalizeCampaignCoverUrl(imageUrl);
+    const row = check(
+      await supabaseAdmin
+        .from('campaigns')
+        .update({ cover_image_url: coverImageUrl, updated_at: new Date().toISOString() })
+        .eq('id', campaignId)
+        .select('*')
+        .single()
+    );
+    await this.logAudit('CAMPAIGN_COVER_UPDATED', 'CAMPAIGN', campaignId, { hasImage: coverImageUrl !== null });
     return toCampaign(row);
   },
 

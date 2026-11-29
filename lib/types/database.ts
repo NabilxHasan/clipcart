@@ -79,9 +79,16 @@ export interface Campaign {
   restrictions: string[];
   sourceUrl: string; // External Google Drive / cloud asset link
   exampleUrl?: string;
+  coverImageUrl?: string;
   createdBy?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CampaignPerformance {
+  totalViews: number;
+  approvedClips: number;
+  history: Array<{ date: string; views: number; approvedClips: number }>;
 }
 
 export interface Submission {
