@@ -60,7 +60,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { 
           success: false, 
-          error: 'No registered clipper account found for this email or phone number. Please register and complete the ৳50 bKash verification.' 
+          error: 'No registered clipper account found for this email or phone number. Please register and complete verification.'
         },
         { status: 401 }
       );

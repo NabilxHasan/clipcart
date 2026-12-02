@@ -21,7 +21,7 @@ import {
 } from '../types/database';
 import { LedgerEngine } from '../ledger/service';
 import { AiModeratorService } from '../moderation/service';
-import { detectSqlInjection, sanitizeSqlSafeText } from '../security/anti-sqli';
+import { classifyIdentifier, detectSqlInjection, sanitizeSqlSafeText } from '../security/anti-sqli';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Links shared before the move still point at the browser-store id of the launch campaign
@@ -560,12 +560,20 @@ export const ServerRepo = {
   },
 
   async requestWithdrawal(userId: string, data: { amount: number; paymentMethod: PaymentMethod; paymentIdentifier: string }) {
-    const identifier = (data.paymentIdentifier || '').trim();
+    let identifier = (data.paymentIdentifier || '').trim();
     const amount = Math.round(Number(data.amount) * 100) / 100;
     if (!identifier || identifier.length < 5) {
       throw new Error('A valid payment identifier (bKash/Nagad number or Bank details) is required.');
     }
     if (detectSqlInjection(identifier).isSuspicious) throw new Error('Invalid payment identifier.');
+    if (data.paymentMethod === 'NAGAD') {
+      const mobile = identifier.replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - '০'.charCodeAt(0)));
+      const phone = classifyIdentifier(mobile);
+      if (!/^\+?[\d ()-]+$/.test(mobile) || phone.type !== 'PHONE') {
+        throw new Error('Enter a valid Bangladesh mobile number for Nagad.');
+      }
+      identifier = phone.clean;
+    }
     const { data: id, error } = await supabaseAdmin.rpc('request_withdrawal', {
       p_user_id: userId,
       p_amount: amount,

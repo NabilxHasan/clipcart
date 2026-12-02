@@ -8,7 +8,7 @@ import { getBreadcrumbSchema } from '../../../lib/seo/schema';
 export const metadata: Metadata = {
   title: 'Terms of Service — Creator Guidelines & Platform Rules',
   description:
-    'ClipCart BD Terms of Service. Review clipper guidelines, ৳50 bKash cashout rules, anti-fraud standards, and brand campaign terms for short-form video distribution.',
+    'ClipCart BD Terms of Service. Review clipper guidelines, ৳50 cashout rules, anti-fraud standards, and brand campaign terms for short-form video distribution.',
   alternates: {
     canonical: '/en/terms',
     languages: {
@@ -94,7 +94,7 @@ export default function TermsEnPage() {
               <h2 className="font-['Unbounded'] text-zinc-950 dark:text-white">3. One-Time ৳50 Signup Commitment Fee</h2>
             </div>
             <p className="text-zinc-600 dark:text-zinc-400">
-              To safeguard campaign budgets against automated bot registrations and spam accounts, a one-time ৳50 BDT verification fee via bKash is required during onboarding. The fee is waived for the first 50 founding clippers while that offer is open. ClipCart deducts 0% from clipper earnings; all verified view revenue belongs to the editor.
+              To safeguard campaign budgets against automated bot registrations and spam accounts, a one-time ৳50 BDT verification fee via bKash or Nagad is required during onboarding. The fee is waived for the first 50 founding clippers while that offer is open. ClipCart deducts 0% from clipper earnings; all verified view revenue belongs to the editor.
             </p>
           </div>
 
@@ -121,7 +121,7 @@ export default function TermsEnPage() {
               <h2 className="font-['Unbounded'] text-zinc-950 dark:text-white">5. Payouts &amp; Cashouts</h2>
             </div>
             <p className="text-zinc-600 dark:text-zinc-400">
-              The minimum withdrawal threshold is ৳50 BDT. Once requested, withdrawals are manually audited by ClipCart moderators and disbursed to the clipper’s verified personal bKash wallet within 24 to 72 hours, complete with an official TrxID reference.
+              The minimum withdrawal threshold is ৳50 BDT. Once requested, withdrawals are manually audited by ClipCart moderators and disbursed to the clipper’s verified personal bKash or Nagad wallet within 24 to 72 hours, complete with an official TrxID reference.
             </p>
           </div>
 

@@ -24,10 +24,12 @@ export default function ClipperWithdrawalsPage() {
   const [currentUser, setCurrentUser] = useState<Profile | null>(null);
   const [amount, setAmount] = useState<number>(50);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('BKASH');
-  const [paymentIdentifier, setPaymentIdentifier] = useState('');
+  const [paymentIdentifiers, setPaymentIdentifiers] = useState<Partial<Record<PaymentMethod, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const paymentIdentifier = paymentIdentifiers[paymentMethod] ?? '';
+  const bankPayout = paymentMethod === 'BANK';
 
   const loadData = async (userId: string) => {
     const fin = await ClipBDRepository.getClipperFinancials(userId);
@@ -35,7 +37,6 @@ export default function ClipperWithdrawalsPage() {
       availableBalance: fin.availableBalance,
       withdrawals: fin.withdrawals,
     });
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -45,12 +46,31 @@ export default function ClipperWithdrawalsPage() {
       return;
     }
     setCurrentUser(user);
-    if (user.phoneWhatsapp) {
-      setPaymentIdentifier(user.phoneWhatsapp);
+
+    let cancelled = false;
+    async function loadPayoutForm(user: Profile) {
+      const [, profile] = await Promise.all([
+        loadData(user.id),
+        ClipBDRepository.getClipperProfile(user.id).catch(() => null),
+      ]);
+      if (cancelled) return;
+
+      const identifiers: Partial<Record<PaymentMethod, string>> = { BKASH: user.phoneWhatsapp || '' };
+      const savedMethod = profile?.paymentMethod;
+      if (savedMethod === 'BKASH' || savedMethod === 'NAGAD' || savedMethod === 'BANK') {
+        setPaymentMethod(savedMethod);
+        if (profile?.paymentIdentifier) identifiers[savedMethod] = profile.paymentIdentifier;
+      }
+      setPaymentIdentifiers(identifiers);
+      setLoading(false);
     }
-    loadData(user.id);
+    loadPayoutForm(user);
     // Without this an account approved after sign-up stayed blocked from cashing out by the stale browser copy
-    return onActiveUserChange(setCurrentUser);
+    const unsubscribe = onActiveUserChange(setCurrentUser);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, [router]);
 
   const handleWithdrawalRequest = async (e: React.FormEvent) => {
@@ -62,12 +82,6 @@ export default function ClipperWithdrawalsPage() {
 
     if (currentUser.status === 'PENDING') {
       setError(t.withdrawals.pendingReviewError);
-      setSubmitting(false);
-      return;
-    }
-
-    if (paymentMethod === 'NAGAD') {
-      setError(t.withdrawals.nagadDisabledError);
       setSubmitting(false);
       return;
     }
@@ -171,8 +185,9 @@ export default function ClipperWithdrawalsPage() {
           <form onSubmit={handleWithdrawalRequest} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="text-zinc-800 dark:text-zinc-200 font-bold font-mono text-[11px] block uppercase">{t.withdrawals.amountLabel}</label>
+                <label htmlFor="withdrawal-amount" className="text-zinc-800 dark:text-zinc-200 font-bold font-mono text-[11px] block uppercase">{t.withdrawals.amountLabel}</label>
                 <input
+                  id="withdrawal-amount"
                   type="number"
                   min={50}
                   max={financials.availableBalance}
@@ -187,28 +202,30 @@ export default function ClipperWithdrawalsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-zinc-800 dark:text-zinc-200 font-bold font-mono text-[11px] block uppercase">{t.withdrawals.channelLabel}</label>
+                <label htmlFor="withdrawal-method" className="text-zinc-800 dark:text-zinc-200 font-bold font-mono text-[11px] block uppercase">{t.withdrawals.channelLabel}</label>
                 <select
+                  id="withdrawal-method"
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
                   className="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-900 dark:text-white font-mono font-bold text-xs focus:outline-none shadow-[2px_2px_0px_#09090b]"
                 >
                   <option value="BKASH">{t.withdrawals.channelBkash}</option>
-                  <option value="NAGAD" disabled>{t.withdrawals.channelNagadDisabled}</option>
+                  <option value="NAGAD">{t.withdrawals.channelNagad}</option>
                   <option value="BANK">{t.withdrawals.channelBank}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-zinc-800 dark:text-zinc-200 font-bold font-mono text-[11px] block uppercase">
-                  {paymentMethod === 'BANK' ? t.withdrawals.bankDetailsLabel : t.withdrawals.mobileNumberLabel}
+                <label htmlFor="withdrawal-destination" className="text-zinc-800 dark:text-zinc-200 font-bold font-mono text-[11px] block uppercase">
+                  {bankPayout ? t.withdrawals.bankDetailsLabel : paymentMethod === 'NAGAD' ? t.withdrawals.nagadNumberLabel : t.withdrawals.mobileNumberLabel}
                 </label>
                 <input
-                  type="text"
+                  id="withdrawal-destination"
+                  type={bankPayout ? 'text' : 'tel'}
                   required
                   value={paymentIdentifier}
-                  onChange={(e) => setPaymentIdentifier(e.target.value)}
-                  placeholder={paymentMethod === 'BANK' ? t.withdrawals.bankPlaceholder : t.withdrawals.mobilePlaceholder}
+                  onChange={(e) => setPaymentIdentifiers({ ...paymentIdentifiers, [paymentMethod]: e.target.value })}
+                  placeholder={bankPayout ? t.withdrawals.bankPlaceholder : t.withdrawals.mobilePlaceholder}
                   className="w-full px-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-900 dark:text-white font-mono text-xs focus:outline-none focus:ring-2 focus:ring-rose-500 shadow-[2px_2px_0px_#09090b]"
                 />
               </div>

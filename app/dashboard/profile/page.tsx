@@ -28,6 +28,7 @@ export default function ClipperProfilePage() {
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     const user = getActiveUser();
@@ -60,9 +61,10 @@ export default function ClipperProfilePage() {
     if (!activeUserId) return;
     setSaving(true);
     setSaved(false);
+    setSaveError(null);
 
     try {
-      await ClipBDRepository.updateClipperProfile(activeUserId, {
+      const updated = await ClipBDRepository.updateClipperProfile(activeUserId, {
         tiktokHandle,
         instagramHandle,
         youtubeHandle,
@@ -72,8 +74,11 @@ export default function ClipperProfilePage() {
         paymentMethod,
         paymentIdentifier,
       });
+      setProfile(updated);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : t.dashboardProfile.saveError);
     } finally {
       setSaving(false);
     }
@@ -235,22 +240,32 @@ export default function ClipperProfilePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-zinc-700 dark:text-zinc-300 font-bold block text-xs">{t.dashboardProfile.disbursalMethodLabel}</label>
+              <label htmlFor="profile-payout-method" className="text-zinc-700 dark:text-zinc-300 font-bold block text-xs">{t.dashboardProfile.disbursalMethodLabel}</label>
               <select
+                id="profile-payout-method"
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                onChange={(e) => {
+                  const method = e.target.value as PaymentMethod;
+                  if (paymentMethod === 'NAGAD' || method === 'NAGAD') {
+                    setPaymentIdentifier(method === profile?.paymentMethod ? profile.paymentIdentifier ?? '' : '');
+                  }
+                  setPaymentMethod(method);
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-950 dark:text-white font-mono font-bold text-xs focus:outline-none"
               >
                 <option value="BKASH">{t.dashboardProfile.bkashOption}</option>
-                <option value="NAGAD" disabled>{t.dashboardProfile.nagadOption}</option>
+                <option value="NAGAD">{t.withdrawals.channelNagad}</option>
                 <option value="BANK">{t.dashboardProfile.bankOption}</option>
               </select>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-zinc-700 dark:text-zinc-300 font-bold block text-xs">{t.dashboardProfile.accountNumberLabel}</label>
+              <label htmlFor="profile-payout-destination" className="text-zinc-700 dark:text-zinc-300 font-bold block text-xs">
+                {paymentMethod === 'NAGAD' ? t.withdrawals.nagadNumberLabel : t.dashboardProfile.accountNumberLabel}
+              </label>
               <input
-                type="text"
+                id="profile-payout-destination"
+                type={paymentMethod === 'NAGAD' ? 'tel' : 'text'}
                 required
                 placeholder="01XXXXXXXXX"
                 value={paymentIdentifier}
@@ -259,6 +274,7 @@ export default function ClipperProfilePage() {
               />
             </div>
           </div>
+          {saveError && <p role="alert" className="text-xs font-bold text-rose-700 dark:text-rose-300">{saveError}</p>}
         </div>
 
         <div className="pt-4 border-t-2 border-zinc-950 dark:border-zinc-700 flex justify-end">

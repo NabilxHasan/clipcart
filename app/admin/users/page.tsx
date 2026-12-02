@@ -160,7 +160,7 @@ Log in at https://clipcart.bd/login and change it from your Profile page.`;
             User & Clipper Directory
           </h1>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
-            Verify ৳50 bKash sign-up transactions and manage account compliance statuses.
+            Verify ৳50 bKash and Nagad signup payments and manage account status.
           </p>
         </div>
       </div>
@@ -219,7 +219,7 @@ Log in at https://clipcart.bd/login and change it from your Profile page.`;
             </span>
           </div>
           <span className="text-[11px] font-mono font-bold text-zinc-500 dark:text-zinc-400">
-            Approve new clippers: ৳50 bKash TrxID or free founding spot
+            Approve new clippers with a ৳50 verification TrxID or a free founding spot.
           </span>
         </div>
 
@@ -258,7 +258,7 @@ Log in at https://clipcart.bd/login and change it from your Profile page.`;
                         </div>
                       ) : clipperData?.signupTrxId ? (
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-950 dark:border-rose-800 font-mono text-[11px] font-bold text-rose-900 dark:text-rose-200">
-                          <span>TrxID:</span>
+                          <span>{clipperData.signupPaymentMethod === 'NAGAD' ? 'Nagad' : 'bKash'} TrxID</span>
                           <span className="font-black text-rose-600 dark:text-rose-400 select-all">{clipperData.signupTrxId}</span>
                         </div>
                       ) : (

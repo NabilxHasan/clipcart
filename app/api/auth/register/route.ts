@@ -37,6 +37,8 @@ export async function POST(req: Request) {
     const phoneWhatsapp = rawProfile?.phoneWhatsapp?.trim();
     const country = rawProfile?.country?.trim() || 'Bangladesh';
     const signupTrxId = rawClipper?.signupTrxId?.trim().toUpperCase();
+    const signupPaymentMethod = rawClipper?.signupPaymentMethod ?? 'BKASH';
+    const payoutMethod = rawClipper?.paymentMethod;
 
     // SQL Injection Defense Gate
     const fieldsToScan = [
@@ -95,7 +97,13 @@ export async function POST(req: Request) {
     }
     if (!founding && (!signupTrxId || signupTrxId.length < 6 || isFoundingTrxId(signupTrxId))) {
       return NextResponse.json(
-        { success: false, error: 'A valid ৳50 bKash verification TrxID is required.' },
+        { success: false, error: 'A valid ৳50 bKash or Nagad verification TrxID is required.' },
+        { status: 400 }
+      );
+    }
+    if (!founding && signupPaymentMethod !== 'BKASH' && signupPaymentMethod !== 'NAGAD') {
+      return NextResponse.json(
+        { success: false, error: 'Select bKash or Nagad for the signup verification payment.' },
         { status: 400 }
       );
     }
@@ -143,10 +151,10 @@ export async function POST(req: Request) {
       })(),
       editingExperience: rawClipper?.editingExperience?.trim()?.slice(0, 500) || undefined,
       portfolioUrl: rawClipper?.portfolioUrl?.trim()?.slice(0, 500) || undefined,
-      paymentMethod: rawClipper?.paymentMethod === 'BANK' ? 'BANK' : 'BKASH',
+      paymentMethod: payoutMethod === 'BANK' || payoutMethod === 'NAGAD' ? payoutMethod : 'BKASH',
       paymentIdentifier: rawClipper?.paymentIdentifier?.trim()?.slice(0, 100) || '',
       signupTrxId: founding ? newFoundingTrxId() : signupTrxId!,
-      signupPaymentMethod: 'BKASH',
+      signupPaymentMethod: !founding && signupPaymentMethod === 'NAGAD' ? 'NAGAD' : 'BKASH',
       approvedViewsTotal: 0,
       approvedEarningsTotal: 0,
       approvedClipsTotal: 0,

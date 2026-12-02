@@ -95,7 +95,7 @@ export default function LoginPage() {
       }
 
       // 2. Server rejected the login (or could not be reached)
-      setError(serverError || 'No registered clipper account found for this email or phone number. Please register and complete the ৳50 bKash verification.');
+      setError(serverError || 'No registered clipper account found for this email or phone number. Please register and complete verification.');
       setLoading(false);
       return;
     } catch (err: unknown) {

@@ -4,11 +4,19 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Lock, PlaySquare, MessageCircle, CheckCircle2, AlertTriangle, Copy } from 'lucide-react';
-import { PlatformType, PaymentMethod, Profile, ClipperProfile } from '../../../lib/types/database';
+import { PlatformType, Profile, ClipperProfile } from '../../../lib/types/database';
 import { mockStore } from '../../../lib/db/mock-store';
 import { useLanguage } from '../../../lib/i18n/context';
 import { validateEmail } from '../../../lib/validation/email';
 import { FoundingOffer } from '../../../lib/founding';
+
+const SIGNUP_PAYMENT_NUMBERS = {
+  BKASH: '+8801882480457',
+  NAGAD: '01882480457',
+} as const;
+
+type SignupPaymentMethod = keyof typeof SIGNUP_PAYMENT_NUMBERS;
+type PayoutMethod = SignupPaymentMethod | 'BANK';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -68,13 +76,22 @@ export default function RegisterPage() {
   const [portfolioUrl, setPortfolioUrl] = useState('');
 
   // Payment Setup
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('BKASH');
+  const [paymentMethod, setPaymentMethod] = useState<PayoutMethod>('BKASH');
   const [paymentIdentifier, setPaymentIdentifier] = useState('');
+  const payoutIdentifierLabels = {
+    BKASH: t.registerPage.bkashNumberLabel,
+    NAGAD: t.registerPage.nagadNumberLabel,
+    BANK: t.registerPage.bankDetailsLabel,
+  };
 
   // One-time ৳50 Sign-up Verification Fee
-  const [signupPaymentMethod, setSignupPaymentMethod] = useState<'BKASH' | 'NAGAD'>('BKASH');
+  const [signupPaymentMethod, setSignupPaymentMethod] = useState<SignupPaymentMethod>('BKASH');
   const [signupTrxId, setSignupTrxId] = useState('');
-  const [copiedBkash, setCopiedBkash] = useState(false);
+  const [copiedPaymentMethod, setCopiedPaymentMethod] = useState<SignupPaymentMethod | null>(null);
+  const signupMethods = [
+    { method: 'BKASH', label: t.registerPage.bkashSendMoney },
+    { method: 'NAGAD', label: t.registerPage.nagadSendMoney },
+  ] as const;
 
   // Founding clipper offer: the server waives the ৳50 fee while spots are left (null = still checking)
   const [foundingOffer, setFoundingOffer] = useState<FoundingOffer | null>(null);
@@ -92,10 +109,14 @@ export default function RegisterPage() {
     loadFoundingOffer();
   }, []);
 
-  const copyBkashNumber = () => {
-    navigator.clipboard.writeText('+8801882480457');
-    setCopiedBkash(true);
-    setTimeout(() => setCopiedBkash(false), 2000);
+  const copyPaymentNumber = async (method: SignupPaymentMethod) => {
+    try {
+      await navigator.clipboard.writeText(SIGNUP_PAYMENT_NUMBERS[method]);
+      setCopiedPaymentMethod(method);
+      setTimeout(() => setCopiedPaymentMethod((copied) => copied === method ? null : copied), 2000);
+    } catch {
+      setCopiedPaymentMethod(null);
+    }
   };
 
   const [loading, setLoading] = useState(false);
@@ -137,18 +158,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!feeWaived && signupPaymentMethod === 'NAGAD') {
-      setError(
-        'Nagad is currently not available. Please send the ৳50 verification fee via bKash to +8801882480457.'
-      );
-      setLoading(false);
-      return;
-    }
-
-    if (!feeWaived && (!signupTrxId.trim() || signupTrxId.trim().length < 6)) {
-      setError(
-        'Please provide a valid ৳50 verification Transaction ID (TrxID) from bKash (Sent to +8801882480457).'
-      );
+    if (!feeWaived && signupTrxId.trim().length < 6) {
+      setError(t.registerPage.trxIdRequired);
       setLoading(false);
       return;
     }
@@ -607,28 +618,34 @@ export default function RegisterPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-zinc-800 dark:text-zinc-200 font-bold block font-['Space_Grotesk']">
+                  <label htmlFor="register-payout-method" className="text-zinc-800 dark:text-zinc-200 font-bold block font-['Space_Grotesk']">
                     {t.registerPage.channelLabel}
                   </label>
                   <select
+                    id="register-payout-method"
                     value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                    onChange={(e) => {
+                      const nextMethod = e.target.value as PayoutMethod;
+                      if (paymentMethod === 'NAGAD' || nextMethod === 'NAGAD') setPaymentIdentifier('');
+                      setPaymentMethod(nextMethod);
+                    }}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-950 dark:text-white focus:outline-none text-xs font-['JetBrains_Mono'] font-bold"
                   >
                     <option value="BKASH">{t.registerPage.channelBkash}</option>
-                    <option value="NAGAD" disabled>{t.registerPage.channelNagadDisabled}</option>
+                    <option value="NAGAD">{t.registerPage.channelNagad}</option>
                     <option value="BANK">{t.registerPage.channelBank}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-zinc-800 dark:text-zinc-200 font-bold block font-['Space_Grotesk']">
-                    {paymentMethod === 'BANK' ? t.registerPage.bankDetailsLabel : t.registerPage.bkashNumberLabel}
+                  <label htmlFor="register-payout-identifier" className="text-zinc-800 dark:text-zinc-200 font-bold block font-['Space_Grotesk']">
+                    {payoutIdentifierLabels[paymentMethod]}
                   </label>
                   <input
-                    type="text"
+                    id="register-payout-identifier"
+                    type={paymentMethod === 'BANK' ? 'text' : 'tel'}
                     required
-                    placeholder={paymentMethod === 'BANK' ? 'EBL, Dhanmondi Branch, Acc # 102...' : t.registerPage.bkashPlaceholder}
+                    placeholder={paymentMethod === 'BANK' ? 'EBL, Dhanmondi Branch, Acc # 102...' : t.registerPage.mobileNumberPlaceholder}
                     value={paymentIdentifier}
                     onChange={(e) => setPaymentIdentifier(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-950 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:bg-white dark:focus:bg-zinc-800 font-['JetBrains_Mono'] text-xs font-medium"
@@ -682,37 +699,33 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-white dark:bg-zinc-950 border-2 border-zinc-950 dark:border-zinc-700 text-xs space-y-2.5 font-['JetBrains_Mono']">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0"></span>
-                        <span className="text-zinc-700 dark:text-zinc-200 font-bold">{t.registerPage.bkashSendMoney}</span>
-                        <span className="font-black text-rose-600 dark:text-rose-400 text-sm tracking-wide select-all">+8801882480457</span>
+                    {signupMethods.map(({ method, label }) => (
+                      <div key={method} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0"></span>
+                          <span className="text-zinc-700 dark:text-zinc-200 font-bold">{label}</span>
+                          <span className="font-black text-rose-600 dark:text-rose-400 text-sm tracking-wide select-all">{SIGNUP_PAYMENT_NUMBERS[method]}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => copyPaymentNumber(method)}
+                          aria-label={[t.registerPage.copy, label, SIGNUP_PAYMENT_NUMBERS[method]].join(' ')}
+                          className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-white dark:bg-zinc-800 border border-zinc-950 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 hover:bg-rose-100 dark:hover:bg-zinc-700 flex items-center justify-center gap-1.5 self-start sm:self-auto transition-colors cursor-pointer shadow-[1px_1px_0px_#09090b] dark:shadow-[1px_1px_0px_#000000]"
+                        >
+                          {copiedPaymentMethod === method ? (
+                            <>
+                              <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span className="text-emerald-700 dark:text-emerald-400">{t.registerPage.copied}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy aria-hidden="true" className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-400" />
+                              <span>{t.registerPage.copy}</span>
+                            </>
+                          )}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={copyBkashNumber}
-                        className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-white dark:bg-zinc-800 border border-zinc-950 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 hover:bg-rose-100 dark:hover:bg-zinc-700 flex items-center justify-center gap-1.5 self-start sm:self-auto transition-colors cursor-pointer shadow-[1px_1px_0px_#09090b] dark:shadow-[1px_1px_0px_#000000]"
-                      >
-                        {copiedBkash ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span className="text-emerald-700 dark:text-emerald-400">{t.registerPage.copied}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-400" />
-                            <span>{t.registerPage.copy}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <div className="flex justify-between items-center px-1">
-                      <span className="text-zinc-500 dark:text-zinc-400 font-bold">{t.registerPage.nagadSendMoney}</span>
-                      <span className="font-bold text-amber-700 dark:text-amber-300 text-[11px] bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-800">
-                        {t.registerPage.nagadNotice}
-                      </span>
-                    </div>
+                    ))}
 
                     <div className="flex justify-between text-[11px] text-zinc-500 dark:text-zinc-400 pt-1.5 border-t border-zinc-200 dark:border-zinc-800 px-1">
                       <span>{t.registerPage.referenceLabel}</span>
@@ -722,24 +735,27 @@ export default function RegisterPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                     <div className="space-y-1.5">
-                      <label className="text-zinc-800 dark:text-zinc-200 font-bold block font-['Space_Grotesk']">
+                      <label htmlFor="register-signup-payment-method" className="text-zinc-800 dark:text-zinc-200 font-bold block font-['Space_Grotesk']">
                         {t.registerPage.feeSentViaLabel}
                       </label>
                       <select
+                        id="register-signup-payment-method"
                         value={signupPaymentMethod}
-                        onChange={(e) => setSignupPaymentMethod(e.target.value as 'BKASH' | 'NAGAD')}
+                        onChange={(e) => setSignupPaymentMethod(e.target.value as SignupPaymentMethod)}
                         className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-950 dark:text-white focus:outline-none text-xs font-['JetBrains_Mono'] font-bold"
                       >
-                        <option value="BKASH">{t.registerPage.bkashOptionText}</option>
-                        <option value="NAGAD" disabled>{t.registerPage.channelNagadDisabled}</option>
+                        {signupMethods.map(({ method, label }) => (
+                          <option key={method} value={method}>{t.registerPage.feeOption.replace('{method}', label).replace('{number}', SIGNUP_PAYMENT_NUMBERS[method])}</option>
+                        ))}
                       </select>
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-zinc-800 dark:text-zinc-200 font-bold block font-['Space_Grotesk']">
+                      <label htmlFor="register-signup-transaction-id" className="text-zinc-800 dark:text-zinc-200 font-bold block font-['Space_Grotesk']">
                         {t.registerPage.trxIdLabel} <span className="text-rose-600 dark:text-rose-400">*</span>
                       </label>
                       <input
+                        id="register-signup-transaction-id"
                         type="text"
                         required
                         placeholder={t.registerPage.trxIdPlaceholder}

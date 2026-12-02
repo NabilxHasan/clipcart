@@ -8,7 +8,7 @@ import { getBreadcrumbSchema } from '../../../lib/seo/schema';
 export const metadata: Metadata = {
   title: 'Privacy Policy — User Data Protection & Financial Security',
   description:
-    'ClipCart BD Privacy Policy. Learn how we collect, handle, and protect user profile information, video submission links, and bKash payout details with strict transparency.',
+    'ClipCart BD Privacy Policy. Learn how we collect, handle, and protect user profile information, video submission links, and payout details with strict transparency.',
   alternates: {
     canonical: '/en/privacy',
     languages: {
@@ -71,7 +71,7 @@ export default function PrivacyEnPage() {
                 <strong>Video Submissions:</strong> Publicly accessible post URLs (TikTok, Instagram Reels, YouTube Shorts), captions, and audit telemetry.
               </li>
               <li>
-                <strong>Disbursement Data:</strong> Designated bKash personal wallet numbers for manual cashout disbursement and associated TrxID logs.
+                <strong>Disbursement Data:</strong> Designated bKash or Nagad wallet numbers for manual cashout disbursement and associated TrxID logs.
               </li>
             </ul>
           </div>
@@ -89,7 +89,7 @@ export default function PrivacyEnPage() {
               <li>To authenticate user sessions and prevent spam or duplicate account registrations.</li>
               <li>To evaluate submitted video URLs for campaign guideline compliance and originality.</li>
               <li>To compute performance metrics and calculate CPM earnings.</li>
-              <li>To disburse approved wallet earnings via bKash and maintain auditable financial ledgers.</li>
+              <li>To disburse approved wallet earnings and maintain auditable financial ledgers.</li>
               <li>To detect and disqualify artificial bot manipulation or click-farm activity.</li>
             </ul>
           </div>
@@ -101,7 +101,7 @@ export default function PrivacyEnPage() {
               <h2 className="font-['Unbounded'] text-zinc-950 dark:text-white">3. Financial Security &amp; Wallet Privacy</h2>
             </div>
             <p className="text-zinc-600 dark:text-zinc-400">
-              ClipCart never requests, accesses, or stores your personal bKash PIN, OTP, or confidential banking credentials. All payouts are disbursed manually by authenticated admins directly to your designated wallet number. Once paid, the verified bKash TrxID is permanently attached to your withdrawal record.
+              ClipCart never requests, accesses, or stores your personal wallet PIN, OTP, or confidential banking credentials. All payouts are disbursed manually by authenticated admins directly to your designated wallet number. Once paid, the verified TrxID is permanently attached to your withdrawal record.
             </p>
           </div>
 

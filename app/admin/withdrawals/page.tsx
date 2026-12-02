@@ -6,6 +6,14 @@ import { ClipBDRepository } from '../../../lib/db/repository';
 import { WithdrawalRequest } from '../../../lib/types/database';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 
+const PAYOUT_CHANNEL: Record<WithdrawalRequest['paymentMethod'], string> = {
+  BKASH: 'bKash',
+  NAGAD: 'Nagad',
+  BANK: 'Bank transfer',
+  CASH: 'Cash',
+  OTHER: 'Other',
+};
+
 export default function AdminWithdrawalsQueue() {
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequest[]>([]);
   const [filterStatus, setFilterStatus] = useState('REQUESTED');
@@ -139,6 +147,7 @@ export default function AdminWithdrawalsQueue() {
         <div className="space-y-4">
           {withdrawals.map(w => {
             const isProcessing = selectedId === w.id;
+            const payoutChannel = PAYOUT_CHANNEL[w.paymentMethod];
             return (
               <div
                 key={w.id}
@@ -164,7 +173,7 @@ export default function AdminWithdrawalsQueue() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono bg-zinc-50 dark:bg-zinc-800/60 p-4 rounded-xl border-2 border-zinc-950 dark:border-zinc-700">
                   <div>
                     <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block uppercase font-bold">Payout Channel</span>
-                    <span className="font-black text-zinc-950 dark:text-white text-sm">{w.paymentMethod}</span>
+                    <span className="font-black text-zinc-950 dark:text-white text-sm">{payoutChannel}</span>
                   </div>
                   <div>
                     <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block uppercase font-bold">Target Account / Phone</span>
@@ -186,7 +195,7 @@ export default function AdminWithdrawalsQueue() {
                 {w.status === 'REQUESTED' && (
                   <div className="pt-3 border-t-2 border-zinc-950 dark:border-zinc-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="text-[11px] text-zinc-600 dark:text-zinc-400 font-medium">
-                      Step 1: Open your merchant bKash/Nagad app and send <strong>৳{w.amount.toLocaleString()}</strong> to <strong>{w.paymentIdentifier}</strong>.
+                      Complete the <strong>{payoutChannel}</strong> payout of <strong>৳{w.amount.toLocaleString()}</strong> to <strong>{w.paymentIdentifier}</strong> before confirming it here.
                     </div>
 
                     {!isProcessing ? (
@@ -211,7 +220,8 @@ export default function AdminWithdrawalsQueue() {
                         <input
                           type="text"
                           required
-                          placeholder="Enter TrxID (e.g. BK928410291)"
+                          aria-label={`${payoutChannel} transaction reference`}
+                          placeholder="Enter transaction reference"
                           value={transactionReference}
                           onChange={(e) => setTransactionReference(e.target.value)}
                           className="px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800 border-2 border-zinc-950 dark:border-zinc-700 text-zinc-950 dark:text-white font-mono text-xs focus:outline-none focus:shadow-[2px_2px_0px_#e11d48]"
